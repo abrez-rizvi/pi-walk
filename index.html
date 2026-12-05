@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>π — Random Walk</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="hud.css" />
+</head>
+<body>
+  <canvas id="walk-canvas" aria-label="Pi random walk visualization"></canvas>
+
+  <!-- Minimalist top HUD -->
+  <header class="hud hud-top" id="hud-top">
+    <div class="brand">
+      <span class="pi-glyph" aria-hidden="true">π</span>
+      <div class="brand-meta">
+        <span class="brand-title">RANDOM WALK</span>
+        <span class="brand-sub" id="digit-tape" aria-live="off">3.14159265</span>
+      </div>
+    </div>
+
+    <div class="stats" aria-label="Walk statistics">
+      <div class="stat">
+        <span class="stat-label">STEP</span>
+        <span class="stat-value" id="stat-step">0</span>
+      </div>
+      <div class="stat-divider" aria-hidden="true"></div>
+      <div class="stat">
+        <span class="stat-label">DIGIT</span>
+        <span class="stat-value" id="stat-digit">3</span>
+      </div>
+      <div class="stat-divider" aria-hidden="true"></div>
+      <button
+        type="button"
+        id="btn-legend"
+        class="stat stat-btn"
+        title="Show 0–9 angle mapping (L)"
+        aria-label="Toggle 0 to 9 digit angle mapping"
+        aria-expanded="false"
+      >
+        <span class="stat-label">ANGLE</span>
+        <span class="stat-value" id="stat-angle">108°</span>
+      </button>
+      <div class="stat-divider" aria-hidden="true"></div>
+      <div class="stat">
+        <span class="stat-label">SHUFFLES</span>
+        <span class="stat-value" id="stat-shuffles">0</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 10-way Digit-to-Angle Legend Popover -->
+  <section id="legend-popover" class="legend-popover hidden" aria-label="Digit to direction mapping">
+    <div class="legend-head">
+      <span class="legend-title">DIRECTION MAP</span>
+      <span class="legend-mode" id="legend-mode">DEFAULT</span>
+    </div>
+    <div class="legend-grid" id="legend-grid"></div>
+  </section>
+
+  <!-- Minimalist bottom control dock -->
+  <nav class="hud hud-bottom" id="hud-bottom" aria-label="Walk controls">
+    <!-- Floating contextual pills above dock -->
+    <div class="floating-pills">
+      <button
+        type="button"
+        id="btn-recenter"
+        class="recenter-pill hidden"
+        title="Re-center camera (C)"
+        aria-label="Re-center camera"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+        </svg>
+        <span>Auto-fit</span>
+      </button>
+
+      <button
+        type="button"
+        id="btn-default-dirs"
+        class="recenter-pill hidden"
+        title="Restore default 0°–324° digit directions (D)"
+        aria-label="Restore default digit directions"
+      >
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 3v9l5 3" />
+        </svg>
+        <span>Default angles</span>
+      </button>
+    </div>
+
+    <div class="dock">
+      <!-- Play / Pause -->
+      <button
+        type="button"
+        id="btn-play"
+        class="icon-btn primary-btn"
+        title="Play / Pause (Space)"
+        aria-label="Pause walk"
+      >
+        <svg id="icon-pause" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="6" y="4" width="4" height="16" rx="1" />
+          <rect x="14" y="4" width="4" height="16" rx="1" />
+        </svg>
+        <svg id="icon-play" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M7 4.5v15l12-7.5-12-7.5z" />
+        </svg>
+      </button>
+
+      <!-- Reset -->
+      <button
+        type="button"
+        id="btn-reset"
+        class="icon-btn"
+        title="Reset walk (R)"
+        aria-label="Reset walk"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+      </button>
+
+      <!-- Shuffle 10-way digit directions -->
+      <button
+        type="button"
+        id="btn-shuffle"
+        class="icon-btn"
+        title="Shuffle 10-way digit directions (S)"
+        aria-label="Shuffle 10-way digit directions"
+        aria-pressed="false"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M16 3h5v5" />
+          <path d="M4 20L21 3" />
+          <path d="M21 16v5h-5" />
+          <path d="M15 15l6 6" />
+          <path d="M4 4l5 5" />
+        </svg>
+      </button>
+
+      <!-- Highlight shuffle trigger points -->
+      <button
+        type="button"
+        id="btn-markers"
+        class="icon-btn"
+        title="Show shuffle crosshairs (M)"
+        aria-label="Highlight shuffle trigger points"
+        aria-pressed="false"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="6" />
+          <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+        </svg>
+      </button>
+
+      <!-- Pulse shuffle trigger points -->
+      <button
+        type="button"
+        id="btn-pulse"
+        class="icon-btn is-active"
+        title="Pulse shuffle points (P)"
+        aria-label="Pulse shuffle trigger points"
+        aria-pressed="true"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="12" r="6.2" opacity="0.7" />
+          <circle cx="12" cy="12" r="10" opacity="0.38" />
+        </svg>
+      </button>
+
+      <div class="dock-divider" aria-hidden="true"></div>
+
+      <!-- Speed Controller -->
+      <div class="speed-control">
+        <label for="speed-slider" class="speed-label">SPEED</label>
+        <input
+          type="range"
+          id="speed-slider"
+          min="0"
+          max="1000"
+          step="1"
+          value="360"
+          aria-label="Walk speed"
+        />
+        <span class="speed-readout" id="speed-readout">15 /s</span>
+      </div>
+
+      <div class="dock-divider" aria-hidden="true"></div>
+
+      <!-- Black & White Interchangeable Theme Toggle -->
+      <button
+        type="button"
+        id="btn-theme"
+        class="theme-toggle"
+        title="Switch Black / White (I)"
+        aria-label="Switch between Black and White mode"
+        aria-pressed="false"
+      >
+        <span class="theme-orb" aria-hidden="true"></span>
+        <span class="theme-text" id="theme-text">BLACK</span>
+      </button>
+
+      <!-- Export PNG -->
+      <button
+        type="button"
+        id="btn-export"
+        class="icon-btn subtle-btn"
+        title="Export PNG (E)"
+        aria-label="Export PNG snapshot"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12" />
+          <path d="M7 10l5 5 5-5" />
+          <path d="M5 20h14" />
+        </svg>
+      </button>
+
+      <!-- Hide HUD toggle -->
+      <button
+        type="button"
+        id="btn-hide-hud"
+        class="icon-btn subtle-btn"
+        title="Toggle minimal view (H)"
+        aria-label="Hide controls"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+          <circle cx="12" cy="12" r="2.5" />
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Subtle restore button when HUD is hidden -->
+  <button
+    type="button"
+    id="btn-show-hud"
+    class="show-hud-btn hidden"
+    title="Show controls (H)"
+    aria-label="Show controls"
+  >
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+      <circle cx="12" cy="12" r="2.5" />
+    </svg>
+  </button>
+
+  <script src="pi.js"></script>
+  <script src="camera.js"></script>
+  <script src="renderer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
